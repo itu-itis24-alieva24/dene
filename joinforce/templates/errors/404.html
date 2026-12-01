@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Sayfa bulunamadı{% endblock %}
+{% block content %}
+<section class="hero"><span class="eyebrow">404 / BULUNAMADI</span><h1>Burada bir sayfa yok.</h1><p>Aradığın oyun veya sayfa bulunamadı. Oyun kataloğundan devam edebilirsin.</p><a class="btn pri" href="{{ url_for('games.index') }}">Oyunlara dön →</a></section>
+{% endblock %}

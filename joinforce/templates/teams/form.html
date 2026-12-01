@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% set title = 'Takımı sil' if delete else 'Takım adını değiştir' if team else 'Takım kur' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a class="text-link" href="{{ url_for('teams.detail', team_id=team.team_id) if team else url_for('teams.index') }}">← Geri dön</a>
+<div class="ph"><h1>{{ title }}</h1></div>
+<form class="card registration" method="post">
+  <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+  {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  {% if team %}<p>{{ team.name }} · {{ team.game_name }}</p>{% endif %}
+  {% if delete %}
+  <label class="confirm-label"><input type="checkbox" name="confirm" value="yes" required> Takımın ve üyeliklerinin kalıcı olarak silinmesini onaylıyorum.</label>
+  <button class="btn danger" type="submit">Takımı kalıcı olarak sil</button>
+  {% else %}
+  <div class="registration-field">
+    <label for="name">Takım adı</label>
+    <input id="name" name="name" maxlength="80" value="{{ name }}" required>
+  </div>
+  {% if not team %}
+  <div class="registration-field">
+    <label for="game_id">Oyun</label>
+    <select id="game_id" name="game_id" required>
+      <option value="">Oyun seç</option>
+      {% for game in games %}
+      <option value="{{ game.game_id }}" {% if selected_game == game.game_id|string %}selected{% endif %}>{{ game.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <button class="btn pri" type="submit">{{ 'Adı kaydet' if team else 'Takım kur' }}</button>
+  {% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import icon %}
+{% block title %}Ana sayfa{% endblock %}
+{% block content %}
+<section class="hero home-hero">
+  <div class="hero-copy"><span class="eyebrow">AMATÖR ESPOR · ORTAK HEDEF</span>
+  <h1>Takımını bul.<br>Birlikte mücadele et.</h1>
+  <p>Oyununu seç, takımınla bir araya gel ve turnuvalarda yerini al.</p>
+  <div class="button-row"><a class="btn pri" href="{{ url_for('tournaments.index') }}">Turnuvaları keşfet {{ icon('arrow') }}</a><a class="btn" href="{{ url_for('teams.index') }}">Takımları gör</a></div></div>
+  <div class="hero-emblem" aria-hidden="true">{{ icon('trophy') }}<span>JOIN FORCES.<br>PLAY TOGETHER.</span></div>
+</section>
+{% if g.user %}
+<section aria-labelledby="quick-title"><div class="section-heading"><div><span class="eyebrow">OYUNCU ALANIN</span><h2 id="quick-title">Merhaba, {{ g.user.display_name }}.</h2></div></div>
+<div class="quick-grid">
+<a class="card quick-card" href="{{ url_for('teams.mine') }}"><span class="tile-icon">{{ icon('team') }}</span><h3>Takımlarım</h3><p>Takımına ve aktif üyeliklerine ulaş.</p><span class="text-link">Takımlarını aç {{ icon('arrow') }}</span></a>
+<a class="card quick-card" href="{{ url_for('teams.inbox') }}"><span class="tile-icon">{{ icon('mail') }}</span><h3>Davetlerim</h3><p>Gelen takım davetlerini incele.</p><span class="text-link">Davetleri aç {{ icon('arrow') }}</span></a>
+{% if g.user.role == 'organizer' %}<a class="card quick-card" href="{{ url_for('tournaments.mine') }}"><span class="tile-icon">{{ icon('trophy') }}</span><h3>Turnuvalarım</h3><p>Turnuvalarını ve başvuruları yönet.</p><span class="text-link">Organizatör alanı {{ icon('arrow') }}</span></a>
+{% elif g.user.role == 'admin' %}<a class="card quick-card" href="{{ url_for('accounts.admin_users') }}"><span class="tile-icon">{{ icon('shield') }}</span><h3>Kullanıcı yönetimi</h3><p>Hesapları ve organizatör yetkilerini yönet.</p><span class="text-link">Yönetimi aç {{ icon('arrow') }}</span></a>
+{% else %}<a class="card quick-card" href="{{ url_for('accounts.profile', user_id=g.user.user_id) }}"><span class="tile-icon">{{ icon('user') }}</span><h3>Oyuncu profilim</h3><p>Herkese açık oyuncu kimliğini görüntüle.</p><span class="text-link">Profilini aç {{ icon('arrow') }}</span></a>{% endif %}
+</div></section>
+{% else %}
+<section aria-labelledby="start-title"><div class="section-heading"><div><span class="eyebrow">SIRADAKİ ADIMIN</span><h2 id="start-title">Oyundan turnuvaya.</h2></div></div>
+<div class="quick-grid">
+<a class="card quick-card" href="{{ url_for('games.index') }}"><span class="tile-icon">{{ icon('games') }}</span><h3>Oyununu seç</h3><p>Desteklenen oyunları ve turnuva kadrosu büyüklüklerini keşfet.</p><span class="text-link">Oyunları keşfet {{ icon('arrow') }}</span></a>
+<a class="card quick-card" href="{{ url_for('teams.index') }}"><span class="tile-icon">{{ icon('team') }}</span><h3>Takımını bul</h3><p>Takımları incele; oyuncu hesabınla kendi takımını kur.</p><span class="text-link">Takımları gör {{ icon('arrow') }}</span></a>
+<a class="card quick-card" href="{{ url_for('accounts.register') }}"><span class="tile-icon">{{ icon('user') }}</span><h3>Oyuncu kimliğini oluştur</h3><p>Takım davetlerini yanıtlamak ve birlikte oynamak için katıl.</p><span class="text-link">Kayıt ol {{ icon('arrow') }}</span></a>
+</div></section>
+{% endif %}
+{% endblock %}

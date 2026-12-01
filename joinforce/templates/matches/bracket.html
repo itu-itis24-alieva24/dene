@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import icon, badge, tournament_badge with context %}
+{% block title %}Eleme ağacı · {{ tournament.name }}{% endblock %}
+{% block content %}
+{% include 'matches/_nav.html' %}
+<a class="text-link back-link" href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}">← Turnuvaya dön</a>
+<section class="hero detail-hero">
+<div class="card-top"><span class="game-label">{{ icon('trophy') }} {{ tournament.game_name }}</span>{{ tournament_badge(tournament) }}</div>
+<h1>Eleme ağacı</h1><p class="hero-subtitle">{{ tournament.name }} · {{ tournament.capacity }} takım · BO1</p>
+<a class="text-link" href="{{ url_for('matches.schedule', tournament_id=tournament.tournament_id) }}">Maç programı →</a>
+</section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% include 'matches/_champion.html' %}
+{% if matches %}
+<section class="card bracket-panel" aria-label="Eleme ağacı">
+<div class="section-heading"><h2>Eşleşmeler</h2><span class="catalogue-count">{{ rounds|length }} tur · {{ matches|length }} maç</span></div>
+<div class="bracket-controls"><div class="segmented" aria-label="Görünüm"><button type="button" data-bracket-view="tree" aria-pressed="true">Ağaç</button><button type="button" data-bracket-view="list" aria-pressed="false">Liste</button></div><label for="bracket-round">Tur</label><select id="bracket-round"><option value="all">Tüm turlar</option>{% for round in rounds %}<option value="{{ loop.index0 }}">{{ round.name }}</option>{% endfor %}</select><button class="btn sec" type="button" data-bracket-fullscreen>Tam ekran</button></div>
+<p class="form-help">Turları görmek için yatay kaydır. Her karttan maç detayına ulaşabilirsin. Tüm saatler Türkiye saatidir.</p><div class="connection-legend"><span><i class="legend-winner"></i> Kazananın ilerlediği yol</span><span><i></i> Sonuç bekleniyor</span></div>
+<div class="bracket-scroll" tabindex="0" role="region" aria-label="Tüm turların eleme ağacı" data-bracket-tree>
+<div class="bracket-columns"><svg class="bracket-connections" aria-hidden="true" focusable="false"></svg>{% for round in rounds %}<section class="bracket-round" data-round="{{ loop.index0 }}"><h3>{{ round.name }}</h3><div class="bracket-round-matches" style="--spacing: {{ 2 ** loop.index0 }}">{% for match in round.matches %}
+<article class="match-tile" data-match-id="{{ match.match_id }}" data-next-match="{{ match.next_match_id or '' }}" data-next-side="{{ match.next_slot or '' }}" data-winner="{{ match.winner_registration_id or '' }}" data-completed="{{ 'true' if match.status == 'completed' else 'false' }}"><div class="tile-meta"><span>{{ round.name }} {{ match.slot_no }}</span>{{ badge('ongoing' if match.status == 'in_progress' else match.status, match_labels[match.status]) }}</div>
+{% for side in [1,2] %}<div data-side="{{ side }}" data-registration-id="{{ match['participant' ~ side ~ '_id'] or '' }}" class="tile-team {{ 'is-winner' if match.winner_registration_id and match.winner_registration_id == match['participant' ~ side ~ '_id'] else '' }}"><span>{{ match['side' ~ side ~ '_label'] }}</span><strong>{{ match['score' ~ side] if match['score' ~ side] is not none else '–' }}</strong></div>{% endfor %}
+<small class="tile-time">{{ date_text(match.scheduled_at) if match.scheduled_at else "Saat henüz belirlenmedi" }}</small><div class="tile-links"><a href="{{ url_for('matches.detail', match_id=match.match_id) }}">Maç detayı →</a>{% if match.team1_id and match.team2_id %}<a href="{{ url_for('matches.compare', game_id=tournament.game_id, team_a=match.team1_id, team_b=match.team2_id) }}">Karşılaştır</a>{% endif %}</div>
+{% if match.next_match_id %}<a class="tile-target" href="{{ url_for('matches.detail', match_id=match.next_match_id) }}">Kazanan, {{ match.target_label }}’e yükselir.</a>{% endif %}</article>{% endfor %}</div></section>{% endfor %}</div></div>
+<div data-bracket-list hidden>{% for round in rounds %}<h3>{{ round.name }}</h3><ul class="compact-matches">{% for match in round.matches %}<li><a href="{{ url_for('matches.detail', match_id=match.match_id) }}"><span>{{ match.side1_label }} <b>{{ match.score1 if match.score1 is not none else '–' }} : {{ match.score2 if match.score2 is not none else '–' }}</b> {{ match.side2_label }}</span><small>{{ match_labels[match.status] }} · Maç detayı →</small></a></li>{% endfor %}</ul>{% endfor %}</div>
+<script defer src="{{ url_for('static', filename='js/bracket.js', v='ui3') }}"></script></section>
+<div class="notice notice-info">Turnuva kadroları ve başvurular kilitli.</div>
+{% if owner and tournament.status == 'locked' %}
+<section class="card danger-zone"><div><h2>Eleme ağacını sıfırla</h2><p>Yalnız bütün maçlar bekliyorken sıfırlanabilir. Başvurular ve kadrolar korunur.</p></div><a class="btn danger-outline" href="{{ url_for('matches.reset', tournament_id=tournament.tournament_id) }}">Ağacı sıfırla</a></section>
+{% endif %}
+{% else %}
+<section class="card action-panel"><div><h2>Ağaç henüz oluşturulmadı</h2><p>{{ accepted_count }}/{{ tournament.capacity }} takım kabul edildi. {{ "Tam kapasiteye ulaşıldığında eşleşmeleri oluşturabilirsin." if owner else "Eşleşmeler henüz açıklanmadı." }}</p></div>
+{% if owner and tournament.status == 'open' %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}"><button class="btn pri" type="submit">Ağacı oluştur {{ icon('arrow') }}</button></form>
+{% endif %}
+</section>
+{% if owner and tournament.status == 'open' and entries|length == tournament.capacity %}
+<section class="card roster-info">
+<details {% if request.form.get('pairing_mode') == 'manual' %}open{% endif %}>
+<summary>İlk tur eşleşmelerini kendim belirle</summary>
+<p class="form-help">Yukarıdaki düğme takımları başvuru sırasına göre eşleştirir. Burada her takımı bir kez seçerek ilk turu kendin belirleyebilirsin. Kazananlar ağaçtaki sıraya göre ilerler.</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+<input type="hidden" name="pairing_mode" value="manual">
+<div class="pairing-grid">
+{% for pair in range(tournament.capacity // 2) %}
+<fieldset class="pairing-match"><legend>{{ rounds[0].name }} · Maç {{ pair + 1 }}</legend>
+{% for side in range(2) %}{% set position = pair * 2 + side %}
+{% set selected = selected_order[position] if position < selected_order|length else (entries[position].registration_id|string if position < entries|length else '') %}
+<label for="pairing-{{ position }}">{{ side + 1 }}. takım</label>
+<select id="pairing-{{ position }}" name="registration_ids">
+<option value="">Takım seç</option>
+{% for entry in entries %}<option value="{{ entry.registration_id }}" {% if selected == entry.registration_id|string %}selected{% endif %}>{{ entry.name }}</option>{% endfor %}
+</select>
+{% endfor %}</fieldset>
+{% endfor %}
+</div>
+<p class="form-help">Oluşturduğunda eşleşmeler, turnuva başvuruları ve kadrolar kilitlenir.</p>
+<button class="btn pri" type="submit">Bu eşleşmelerle ağacı oluştur {{ icon('arrow') }}</button>
+</form></details></section>
+{% endif %}
+{% endif %}
+{% endblock %}

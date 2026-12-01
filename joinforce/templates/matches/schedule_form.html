@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Maç saatini düzenle · {{ tournament.name }}{% endblock %}
+{% block content %}
+{% include 'matches/_nav.html' %}
+<a class="text-link back-link" href="{{ url_for('matches.schedule', tournament_id=tournament.tournament_id) }}">← Maç programı</a>
+<section class="hero detail-hero"><h1>Maç saatini düzenle</h1><p class="hero-subtitle">{{ tournament.name }} · {{ round_name }} · Maç {{ match.slot_no }}</p></section>
+<section class="card registration">
+<h2>{{ match.team1_name or 'Önceki maçın kazananı bekleniyor' }} — {{ match.team2_name or 'Önceki maçın kazananı bekleniyor' }}</h2>
+{% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+{% if can_edit %}<form method="post">
+<input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+<div class="registration-field"><label for="scheduled_at">Maç tarihi ve saati</label><input type="datetime-local" id="scheduled_at" name="scheduled_at" min="{{ start_value }}" max="9999-12-31T23:59" step="60" value="{{ value }}" aria-describedby="schedule-help"></div>
+<p class="form-help" id="schedule-help">Tüm saatler Türkiye saatidir. En erken: {{ date_text(tournament.start_at) }}.</p><label class="confirm-label"><input type="checkbox" data-clear-schedule> Planlanan saati kaldır</label>
+<div class="button-row"><button class="btn pri" type="submit">Saati kaydet</button><a class="btn sec" href="{{ url_for('matches.schedule', tournament_id=tournament.tournament_id) }}">Vazgeç</a></div>
+</form>{% else %}<p>Bu maçın saati artık düzenlenemez. Yalnız henüz başlamamış maçlar için saat belirlenebilir.</p>{% endif %}
+</section>
+{% endblock %}

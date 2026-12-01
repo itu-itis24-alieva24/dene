@@ -1,0 +1,44 @@
+{% macro icon(name) -%}
+<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{% if name == 'home' %}<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>
+{% elif name == 'games' %}<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M6 12h6m-3-3v6m7-4h.01m2 3h.01"/>
+{% elif name == 'team' %}<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m3 10v-3a6 6 0 0 0-2-4"/>
+{% elif name == 'trophy' %}<path d="M7 3h10v6a5 5 0 0 1-10 0Zm5 11v7m-4 0h8M7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4"/>
+{% elif name == 'bracket' %}<path d="M3 4h5v6H3m0 10h5v-6H3m5-7h5v10H8m5-5h8"/>
+{% elif name == 'mail' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>
+{% elif name == 'user' %}<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+{% elif name == 'shield' %}<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>
+{% elif name == 'arrow' %}<path d="M4 12h16m-6-6 6 6-6 6"/>
+{% elif name == 'plus' %}<path d="M12 4v16M4 12h16"/>
+{% elif name == 'logout' %}<path d="M9 4H4v16h5m5-13 5 5-5 5M9 12h10"/>
+{% elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro badge(status, label=none) -%}
+<span class="status status-{{ status }}">{{ label or {'draft':'Taslak','open':'Başvurular açık','locked':'Kadro kilitli','ongoing':'Devam ediyor','completed':'Tamamlandı','cancelled':'İptal edildi','expired':'Başvuru süresi doldu','pending':'Bekliyor','accepted':'Kabul edildi','rejected':'Reddedildi','withdrawn':'Geri çekildi'}[status] }}</span>
+{%- endmacro %}
+
+{% macro tournament_badge(tournament) -%}
+{{ badge('expired' if tournament.status == 'open' and not applications_open(tournament) else tournament.status) }}
+{%- endmacro %}
+
+{% macro person(player, captain=false, linked=true) -%}
+<span class="person-avatar" aria-hidden="true">{{ initials(player.display_name) }}</span>
+<span class="person-name">
+{% if linked %}<a href="{{ url_for('accounts.profile', user_id=player.user_id) }}">{{ player.display_name }}</a>{% else %}<strong>{{ player.display_name }}</strong>{% endif %}
+<small>{{ player.nickname }}#{{ player.user_id }}</small>
+</span>
+{% if captain %}<span class="status status-accepted">Kaptan</span>{% endif %}
+{%- endmacro %}
+
+{% macro tournament_card(tournament, date_text) -%}
+<article class="card tournament-card">
+  <div class="card-top"><span class="game-label">{{ icon('games') }} {{ tournament.game_name }}</span>{{ tournament_badge(tournament) }}</div>
+  <h2><a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}">{{ tournament.name }}</a></h2>
+  <dl class="card-dates"><div><dt>Son başvuru</dt><dd>{{ date_text(tournament.registration_deadline) }}</dd></div><div><dt>Başlangıç</dt><dd>{{ date_text(tournament.start_at) }}</dd></div></dl>
+  <div class="capacity"><div><span>Kabul edilen takım</span><strong>{{ tournament.accepted_count }}/{{ tournament.capacity }} takım</strong></div><progress value="{{ tournament.accepted_count }}" max="{{ tournament.capacity }}" aria-label="Kabul edilen takım sayısı">{{ tournament.accepted_count }}/{{ tournament.capacity }}</progress></div>
+  <a class="text-link card-link" href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}">Turnuvayı aç {{ icon('arrow') }}</a>
+</article>
+{%- endmacro %}

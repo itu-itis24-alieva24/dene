@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import person, icon with context %}
+{% block title %}{{ team.name }}{% endblock %}
+{% block content %}
+<a class="text-link back-link" href="{{ url_for('teams.index') }}">← Takımlar</a>
+{% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+<section class="hero detail-hero team-header"><span class="team-monogram large" aria-hidden="true">{{ initials(team.name) }}</span><div><span class="eyebrow">{{ team.game_name }}</span><h1>{{ team.name }}</h1><p class="hero-subtitle">{{ members|length }} aktif üye · Birlikte daha güçlü.</p></div></section>
+<div class="team-layout">
+<section class="card roster-info"><div class="section-heading"><h2>Aktif üyeler</h2><span class="catalogue-count">{{ members|length }} oyuncu</span></div>
+<ul class="people-list">{% for member in members %}<li class="person-row">{{ person(member, member.user_id == team.captain_id) }}
+{% if g.user and member.user_id != team.captain_id and (g.user.user_id == member.user_id or g.user.user_id == team.captain_id) %}
+<form class="member-action" method="post" action="{{ url_for('teams.leave_member', team_id=team.team_id, member_id=member.user_id) }}"><input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}"><button class="btn subtle" type="submit" aria-label="{{ member.nickname }}#{{ member.user_id }}: {{ 'Takımdan ayrıl' if g.user.user_id == member.user_id else 'Üyeyi çıkar' }}">{{ 'Takımdan ayrıl' if g.user.user_id == member.user_id else 'Üyeyi çıkar' }}</button></form>
+{% endif %}</li>{% endfor %}</ul>
+</section>
+{% if g.user and g.user.user_id == team.captain_id %}
+<aside class="card team-management"><span class="eyebrow">KAPTAN ALANI</span><h2>Takımını yönet</h2><p>Oyuncu davetlerini ve takım bilgilerini buradan yönet.</p><a class="btn pri" href="{{ url_for('teams.manage_invitations', team_id=team.team_id) }}">{{ icon('mail') }} Oyuncu davet et</a><a class="btn" href="{{ url_for('teams.edit', team_id=team.team_id) }}">Takım adını değiştir</a><a class="btn" href="{{ url_for('teams.captain', team_id=team.team_id) }}">Kaptanlığı devret</a><p class="form-help">Takımdan ayrılmak için önce kaptanlığı etkin bir takım arkadaşına devret.</p></aside>
+{% elif g.user and g.user.role == 'admin' and not team.captain_active %}<aside class="card team-management"><h2>Kaptan hesabı pasif</h2><p>Takım yönetiminin devam etmesi için etkin bir üye seç.</p><a class="btn pri" href="{{ url_for('teams.captain', team_id=team.team_id) }}">Pasif kaptanı değiştir</a></aside>{% endif %}
+</div>
+{% if g.user and g.user.user_id == team.captain_id %}<section class="card danger-zone"><div><h2>Takımı sil</h2><p>Silme işlemi yalnız turnuva başvurusu bulunmayan takımlarda tamamlanabilir.</p></div><a class="btn danger-outline" href="{{ url_for('teams.delete', team_id=team.team_id) }}">Takımı sil</a></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}Yetkin yok{% endblock %}
+{% block content %}<section class="hero"><span class="eyebrow">403 / YETKİ GEREKİYOR</span><h1>Bu işlem için yetkin yok.</h1><p>Yalnızca yetkili hesaplar bu bölümü kullanabilir.</p><a class="btn pri" href="{{ url_for('core.index') }}">Ana sayfaya dön →</a></section>{% endblock %}

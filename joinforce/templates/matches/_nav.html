@@ -1,0 +1,7 @@
+<nav class="tournament-nav" aria-label="Turnuva gezinmesi">
+<a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}" {% if request.endpoint == 'tournaments.detail' %}aria-current="page"{% endif %}>Özet</a>
+<a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}" {% if 'bracket' in request.endpoint %}aria-current="page"{% endif %}>Eleme ağacı</a>
+<a href="{{ url_for('matches.schedule', tournament_id=tournament.tournament_id) }}" {% if request.endpoint == 'matches.schedule' %}aria-current="page"{% endif %}>Maçlar</a>
+<a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}#participants">Katılımcılar</a>
+{% if owner %}<a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}#applications">Başvurular ve yönetim</a>{% endif %}
+</nav>

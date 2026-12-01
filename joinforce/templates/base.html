@@ -1,0 +1,87 @@
+{% from 'components/ui.html' import icon %}
+{% set ep = request.endpoint or '' %}
+{% set active = 'home' %}
+{% if ep.startswith('games.admin_') %}{% set active = 'admin-games' %}
+{% elif ep.startswith('games.') %}{% set active = 'games' %}
+{% elif ep in ['accounts.admin_users','accounts.admin_update','accounts.transfer_tournaments'] %}{% set active = 'admin-users' %}
+{% elif ep == 'teams.inbox' or ep == 'teams.respond' %}{% set active = 'inbox' %}
+{% elif ep in ['teams.mine','teams.new','teams.edit','teams.delete','teams.manage_invitations','teams.captain','teams.leave_member'] %}{% set active = 'my-teams' %}
+{% elif ep.startswith('teams.') %}{% set active = 'teams' %}
+{% elif ep == 'matches.compare' %}{% set active = 'matches' %}
+{% elif ep.startswith('matches.') %}{% set active = 'my-tournaments' if owner|default(false) else 'tournaments' %}
+{% elif ep.startswith('tournaments.') %}{% set active = 'my-tournaments' if ep in ['tournaments.mine','tournaments.summary','tournaments.new','tournaments.edit','tournaments.delete','tournaments.publish','tournaments.cancel'] or owner|default(false) or (registration is defined and g.user and g.user.role == 'organizer' and registration.organizer_id == g.user.user_id) else 'tournaments' %}
+{% elif ep == 'accounts.profile' %}{% set active = 'profile' if g.user and request.view_args.user_id == g.user.user_id else '' %}
+{% elif ep == 'accounts.login' %}{% set active = 'login' %}
+{% elif ep == 'accounts.register' %}{% set active = 'register' %}
+{% elif ep.startswith('accounts.') %}{% set active = 'account' %}{% endif %}
+{% macro nav_link(key, endpoint, text, symbol, kwargs={}) -%}
+<a href="{{ url_for(endpoint, **kwargs) }}" {% if active == key %}aria-current="page"{% endif %}>{{ icon(symbol) }}<span>{{ text }}</span></a>
+{%- endmacro %}
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0614">
+  <title>{% block title %}JoinForce{% endblock %} · JoinForce</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/respawn.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css', v='ui3') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js', v='ui3') }}"></script>
+</head>
+<body class="{{ 'competition-page' if ep.startswith('matches.') else '' }}">
+<a class="skip" href="#main">İçeriğe geç</a>
+<div class="app">
+  <aside class="sb" id="navigation" aria-label="Ana gezinme">
+    <a class="brand" href="{{ url_for('core.index') }}"><span class="mk">JF</span><span>JoinForce<small>Birlikte oyuna katıl.</small></span></a>
+    <button class="menu-close btn sec" type="button" id="menu-close" aria-label="Menüyü kapat">Kapat ×</button>
+    <nav class="nav" aria-label="Bölümler">
+      <div class="lbl">Keşfet</div>
+      {{ nav_link('home', 'core.index', 'Ana sayfa', 'home') }}
+      {{ nav_link('games', 'games.index', 'Oyunlar ve sıralamalar', 'games') }}
+      {{ nav_link('teams', 'teams.index', 'Takımlar', 'team') }}
+      {{ nav_link('tournaments', 'tournaments.index', 'Turnuvalar', 'trophy') }}
+      {{ nav_link('matches', 'matches.compare', 'Takım karşılaştır', 'bracket') }}
+      {% if g.user %}
+      <div class="lbl">Oyuncu alanım</div>
+      {{ nav_link('account', 'accounts.account', 'Hesabım', 'user') }}
+      {{ nav_link('profile', 'accounts.profile', 'Profilim', 'user', {'user_id':g.user.user_id}) }}
+      {{ nav_link('my-teams', 'teams.mine', 'Takımlarım', 'team') }}
+      {{ nav_link('inbox', 'teams.inbox', 'Davetlerim', 'mail') }}
+      {% if g.user.role == 'organizer' %}
+      <div class="lbl">Organizatör</div>
+      {{ nav_link('my-tournaments', 'tournaments.mine', 'Turnuvalarım', 'trophy') }}
+      {% endif %}
+      {% if g.user.role == 'admin' %}
+      <div class="lbl">Yönetim</div>
+      {{ nav_link('admin-users', 'accounts.admin_users', 'Kullanıcı yönetimi', 'shield') }}
+      {{ nav_link('admin-games', 'games.admin_index', 'Oyun yönetimi', 'games') }}
+      {% endif %}
+      <form class="logout-form" method="post" action="{{ url_for('accounts.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+        <button type="submit">{{ icon('logout') }}<span>Çıkış yap</span></button>
+      </form>
+      {% else %}
+      <div class="lbl">Oyuncu alanı</div>
+      {{ nav_link('login', 'accounts.login', 'Giriş yap', 'user') }}
+      {{ nav_link('register', 'accounts.register', 'Kayıt ol', 'plus') }}
+      {% endif %}
+    </nav>
+    <div class="foot"><span class="brand-dot" aria-hidden="true"></span> AMATÖR ESPOR PLATFORMU<br>Takım ruhu burada başlar.</div>
+  </aside>
+  <div class="main">
+    <header class="tb">
+      <button class="ib burger" type="button" aria-label="Menüyü aç veya kapat" aria-controls="navigation" aria-expanded="false" id="menu-toggle">{{ icon('menu') }}</button>
+      <nav class="breadcrumbs" aria-label="Sayfa yolu"><a href="{{ url_for('core.index') }}">JoinForce</a><span aria-hidden="true">/</span>{% if tournament is defined and tournament %}<a href="{{ url_for('tournaments.index') }}">Turnuvalar</a><span>/</span><a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}">{{ tournament.name }}</a><span>/</span>{% endif %}<span aria-current="page">{{ self.title() }}</span></nav>
+      <span class="sp"></span>
+      {% if g.user %}<a class="visitor account-chip" aria-label="Hesabım: {{ g.user.nickname }}" href="{{ url_for('accounts.account') }}"><span class="mini-avatar" aria-hidden="true">{{ initials(g.user.display_name) }}</span><span>{{ g.user.nickname }}</span></a>{% else %}<a class="visitor" href="{{ url_for('accounts.login') }}">Giriş yap</a>{% endif %}
+    </header>
+    <main class="ct" id="main" tabindex="-1">
+      {% for category, message in get_flashed_messages(with_categories=true) %}<div class="notice notice-{{ category if category in ['info','warning','error'] else 'success' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="page-footer"><span>JoinForce</span> · Oyuncuları ve takımları bir araya getirir.</footer>
+  </div>
+</div>
+</body>
+</html>

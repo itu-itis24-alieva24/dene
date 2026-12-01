@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import badge, tournament_badge with context %}
+{% block title %}{{ round_name }} · Maç {{ match.slot_no }} · {{ tournament.name }}{% endblock %}
+{% block content %}
+{% include 'matches/_nav.html' %}
+<a class="text-link back-link" href="{{ url_for('matches.schedule', tournament_id=tournament.tournament_id) }}">← Maç programı</a>
+<section class="hero detail-hero"><div class="card-top"><span class="tournament-state">Turnuva: {{ {'draft':'Taslak','open':'Başvurular açık','locked':'Kadro kilitli','ongoing':'Devam ediyor','completed':'Tamamlandı','cancelled':'İptal edildi'}[tournament.status] }}</span>{{ badge('ongoing' if match.status == 'in_progress' else match.status, match_labels[match.status]) }}</div><h1>{{ round_name }} · Maç {{ match.slot_no }}</h1><p class="hero-subtitle">{{ tournament.name }}</p></section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% if match.round_name == 'Final' %}{% include 'matches/_champion.html' %}{% endif %}
+<section class="card roster-info">{% include 'matches/_scoreboard.html' %}
+{% if match.team1_id and match.team2_id %}<a class="text-link" href="{{ url_for('matches.compare', game_id=tournament.game_id, team_a=match.team1_id, team_b=match.team2_id) }}">Aralarındaki istatistikler →</a>{% endif %}
+<p>{{ date_text(match.scheduled_at) if match.scheduled_at else 'Saat henüz belirlenmedi.' }}</p><p class="form-help">Tüm saatler Türkiye saatidir.</p>
+{% if match.score1 is not none %}<p>Kazanan: {{ match.team1_name if match.winner_registration_id == match.participant1_id else match.team2_name }}</p><p class="form-help">Kaydeden: {{ match.recorder_name }}#{{ match.recorded_by }} · {{ date_text(match.recorded_at) }}</p>{% endif %}
+{% if owner and match.score1 is not none and match.status == 'completed' %}<a class="btn sec" href="{{ url_for('matches.modify_result', match_id=match.match_id) }}">Sonucu düzenle</a>{% endif %}
+{% if owner and tournament.status == 'ongoing' and match.status == 'in_progress' and match.score1 is none %}<a class="btn pri" href="{{ url_for('matches.result', match_id=match.match_id) }}">Sonuç gir</a>{% endif %}
+{% if owner and tournament.status in ['locked','ongoing'] and match.status == 'pending' %}
+{% if not match.can_start_ui %}<div class="notice notice-info">{% if match.sources %}Beklenen sonuçlar:<ul>{% for source in match.sources if source.status != 'completed' %}<li><a href="{{ url_for('matches.detail', match_id=source.match_id) }}">{{ source.label }}</a></li>{% endfor %}</ul>{% else %}İki katılımcı da belirlenmiş olmalı.{% endif %}</div>{% endif %}
+<div class="button-row"><form method="post" action="{{ url_for('matches.start', match_id=match.match_id) }}"><input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}"><button class="btn pri" type="submit" {% if not match.can_start_ui %}disabled aria-disabled="true"{% endif %}>Maçı başlat</button></form><a class="btn sec" href="{{ url_for('matches.edit_schedule', match_id=match.match_id) }}">Saati düzenle</a></div>
+{% endif %}</section>
+<div class="button-row"><a class="btn sec" href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}">Eleme ağacı</a><a class="btn sec" href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}">Turnuva detayı</a></div>
+{% endblock %}

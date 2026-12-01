@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Kaptanlığı devret{% endblock %}
+{% block content %}
+<a class="text-link" href="{{ url_for('teams.detail', team_id=team.team_id) }}">← Takıma dön</a>
+<div class="ph"><div><h1>Kaptanlığı devret</h1><p>{{ team.name }}</p></div></div>
+<form class="card registration" method="post">
+  <input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+  {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+  <div class="registration-field">
+    <label for="target_id">Yeni kaptan</label>
+    <select id="target_id" name="target_id" required>
+      <option value="">Takım arkadaşı seç</option>
+      {% for player in candidates %}
+      <option value="{{ player.user_id }}">{{ player.display_name }} ({{ player.nickname }}#{{ player.user_id }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if candidates %}
+  <p>Yeni kaptan takım yönetimini devralır. Eski kaptanın üyeliği devam eder.</p>
+  <button class="btn pri" type="submit">Kaptanlığı devret</button>
+  {% else %}
+  <p>Kaptanlık için uygun, etkin bir takım arkadaşı bulunamadı.</p>
+  {% endif %}
+</form>
+{% endblock %}

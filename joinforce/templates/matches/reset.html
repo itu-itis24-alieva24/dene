@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Eleme ağacını sıfırla · {{ tournament.name }}{% endblock %}
+{% block content %}
+{% include 'matches/_nav.html' %}
+<a class="text-link back-link" href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}">← Eleme ağacına dön</a>
+<section class="hero detail-hero"><h1>Eleme ağacını sıfırla</h1><p class="hero-subtitle">{{ tournament.name }}</p></section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% if can_reset %}
+<form class="card registration" method="post">
+<input type="hidden" name="csrf_token" value="{{ auth_csrf_token() }}">
+<h2>{{ matches|length }} maç kaldırılacak</h2>
+<ul class="reset-effects"><li>{{ matches|length }} eşleşme ve tur bağlantıları kaldırılır.</li><li>Başvurular ve kayıtlı kadrolar korunur.</li><li>Turnuva yeniden başvuruya açılır; uygun olmayan kadrolar yeniden incelemeye alınır.</li></ul>
+<label class="confirm-label"><input type="checkbox" name="confirm" value="yes" required> Eleme ağacını sıfırlamayı onaylıyorum.</label>
+<div class="button-row"><button class="btn danger-outline" type="submit">Ağacı sıfırla</button><a class="btn sec" href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}">Vazgeç</a></div>
+</form>
+{% else %}<div class="notice notice-info">{% if matches|selectattr("status", "ne", "pending")|list %}Maçlar başladığı veya sonuçlandığı için ağaç sıfırlanamaz.{% else %}Sıfırlanabilecek kilitli bir eleme ağacı bulunmuyor.{% endif %}</div>{% endif %}
+{% endblock %}

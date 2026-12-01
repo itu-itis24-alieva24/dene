@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from 'components/ui.html' import badge with context %}
+{% block title %}İki takımı karşılaştır{% endblock %}
+{% block content %}
+<section class="hero detail-hero"><h1>İki takımı karşılaştır</h1><p class="hero-subtitle">Aynı oyundaki iki takımın karşılaşmaları. Tüm saatler Türkiye saatidir.</p></section>
+<form class="card comparison-picker" method="get">
+{% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+<div class="registration-field"><label for="comparison-game">Oyun</label><select id="comparison-game" name="game_id" required data-comparison-select>{% for item in games %}<option value="{{ item.game_id }}" {% if game and game.game_id == item.game_id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select><button class="btn sec game-reload" type="submit" formnovalidate name="game_only" value="1">Oyunun takımlarını getir</button></div>
+{% for key,label in [('team_a','Takım A'),('team_b','Takım B')] %}<div class="registration-field"><label for="{{ key }}">{{ label }}</label><select id="{{ key }}" name="{{ key }}" required><option value="">Takım seç</option>{% for team in teams %}<option value="{{ team.team_id }}" {% if selected[key] == team.team_id|string %}selected{% endif %}>{{ team.name }}</option>{% endfor %}</select></div>{% endfor %}<button class="btn pri" type="submit" {% if teams|length < 2 %}disabled{% endif %}>Karşılaştır</button>{% if teams|length < 2 %}<p>Bu oyunda en az iki takım gerekli.</p>{% endif %}</form>
+{% if report is not none %}
+<section class="card summary-card" aria-label="Karşılaşma özeti"><div class="versus-summary"><div><span>{{ team_a.name }}</span><strong>{{ report.wins_a }}</strong></div><span>galibiyet</span><div><span>{{ team_b.name }}</span><strong>{{ report.wins_b }}</strong></div></div><dl class="summary-grid"><div><dt>Toplam karşılaşma</dt><dd id="h2h-meetings">{{ report.meeting_count }}</dd></div><div><dt>Oynanan karşılaşma</dt><dd id="h2h-played">{{ report.played_count }}</dd></div><div><dt>{{ team_a.name }} galibiyeti</dt><dd id="h2h-wins-a">{{ report.wins_a }}</dd></div><div><dt>{{ team_b.name }} galibiyeti</dt><dd id="h2h-wins-b">{{ report.wins_b }}</dd></div></dl><p class="form-help">Yalnız tamamlanmış ve sonucu kaydedilmiş maçlar galibiyet ve oynanan karşılaşma toplamlarına katılır. Taslak ve iptal edilen turnuvalar gösterilmez.</p></section>
+<section class="card roster-info"><h2>Karşılaşmalar</h2>{% if report.meetings %}<ul class="bracket-match-list">{% for match in report.meetings %}<li>
+<div class="application-title"><a class="text-link" href="{{ url_for('matches.detail', match_id=match.match_id) }}">{{ match.team1_name }} — {{ match.team2_name }}</a>{{ badge('ongoing' if match.status == 'in_progress' else match.status,match_labels[match.status]) }}</div>
+<p><a class="text-link" href="{{ url_for('tournaments.detail', tournament_id=match.tournament_id) }}">{{ match.tournament_name }}</a> · {{ match.round_name }} · Maç {{ match.slot_no }}</p>
+<p>{% if match.scheduled_at %}Maç saati: {{ date_text(match.scheduled_at) }}{% else %}Maç saati henüz belirlenmedi. Turnuva başlangıcı: {{ date_text(match.tournament_start) }}{% endif %}</p>
+{% if match.confirmed %}<p><strong>Skor: {{ match.score1 }} – {{ match.score2 }}</strong> · Kazanan: {{ match.team1_name if match.winner_team_id == match.team1_id else match.team2_name }}</p>{% else %}<p class="form-help">Onaylanmış sonuç yok.</p>{% endif %}
+</li>{% endfor %}</ul>{% else %}<p>Bu iki takımın henüz yayımlanmış bir karşılaşması yok.</p>{% endif %}</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% if tournament.status != 'completed' %}
+<section class="card roster-info" aria-label="Sıradaki maç">
+<div class="section-heading"><h2>Sıradaki maç</h2>{% if request.endpoint != 'matches.schedule' %}<a class="text-link" href="{{ url_for('matches.schedule', tournament_id=tournament.tournament_id) }}">Maç programı →</a>{% endif %}</div>
+{% if next_match %}
+<p><strong>{{ next_match.team1_name }}</strong> — <strong>{{ next_match.team2_name }}</strong></p>
+<p>{{ next_match.round_name }} · Maç {{ next_match.slot_no }}</p>
+<a class="text-link" href="{{ url_for('matches.detail', match_id=next_match.match_id) }}">Maç detayı →</a>
+<p>{% if next_match.scheduled_at %}<time datetime="{{ next_match.scheduled_at.isoformat() }}">{{ date_text(next_match.scheduled_at) }}</time>{% else %}Saat henüz belirlenmedi.{% endif %}</p>
+<p class="form-help">Saat dilimi: Europe/Istanbul (UTC+03:00)</p>
+{% else %}<p class="form-help">Rakipleri belli bekleyen maç yok.</p>{% endif %}
+</section>
+
+{% endif %}
